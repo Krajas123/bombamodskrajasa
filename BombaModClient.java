@@ -5,7 +5,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -18,16 +17,6 @@ public class BombaModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(FakeBomb::tick);
         ClientTickEvents.END_CLIENT_TICK.register(SnowEffect::tick);
         SantaHat.register();
-
-        // komunikat po wejsciu do swiata - widac, ze mod dziala
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-            client.execute(() -> {
-                if (client.inGameHud != null) {
-                    client.inGameHud.getChatHud().addMessage(
-                        Text.literal("[BombaMod] załadowany • /bomba • /odbomb • /snieg • /czapka")
-                            .formatted(Formatting.GREEN));
-                }
-            }));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("bomba")

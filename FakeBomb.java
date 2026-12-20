@@ -2,8 +2,6 @@ package pl.twojnick.bombamod;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 import java.util.Locale;
@@ -111,17 +109,6 @@ public final class FakeBomb {
         t.setBodyYaw(b.body);
     }
 
-    private static void boom(MinecraftClient mc, PlayerEntity t, ThreadLocalRandom r) {
-        double x = t.getX(), y = t.getY() + 0.9, z = t.getZ();
-        mc.world.addParticle(ParticleTypes.EXPLOSION, x, y, z, 0, 0, 0);
-        for (int i = 0; i < 24; i++) {
-            mc.world.addParticle(ParticleTypes.POOF,
-                x + (r.nextDouble() - 0.5) * 0.8, y + (r.nextDouble() - 0.5) * 1.2, z + (r.nextDouble() - 0.5) * 0.8,
-                (r.nextDouble() - 0.5) * 0.3, r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.3);
-        }
-    }
-    }
-
     public static void tick(MinecraftClient mc) {
         if (RUNNING.isEmpty()) return;
         ThreadLocalRandom r = ThreadLocalRandom.current();
@@ -134,14 +121,6 @@ public final class FakeBomb {
             PlayerEntity target = find(mc, e.getKey());
 
             if (el >= TOTAL_MS) {
-                if (!b.announced) {
-                    b.announced = true;
-                    if (target != null && mc.world != null) boom(mc, target, r);
-                    if (mc.inGameHud != null) {
-                        mc.inGameHud.getChatHud().addMessage(
-                            Text.literal(b.nick + " left the game").formatted(Formatting.YELLOW));
-                    }
-                }
                 RUNNING.remove(e.getKey());
                 KICKED.add(e.getKey());
                 continue;
