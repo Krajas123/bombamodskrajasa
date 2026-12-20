@@ -17,7 +17,7 @@ public class BombaScreen extends Screen {
     private static final int[] BULBS = {0xFFFF3B3B, 0xFFFFD54A, 0xFF3DDC84, 0xFF4DA3FF};
     private static final int FLAKES = 70;
 
-    private static final long[] LOG_AT = {0, 1200, 4000, 10000, 15000};
+    private static final long[] LOG_AT = {0, 800, 3000, 7500, 10000};
     private static final String[] LOG_TXT = {
         "[*] Łączenie z %IP%...",
         "[+] Połączono • wysyłanie pakietów",

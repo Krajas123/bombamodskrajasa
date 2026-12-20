@@ -14,15 +14,15 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Stan efektu - wszystko lokalne, tylko wizualne. */
 public final class FakeBomb {
-    public static final long LAG_MS = 10_000;   // faza 1: bardzo mocne lagi
-    public static final long TOTAL_MS = 20_000; // po LAG_MS gracz znika
+    public static final long LAG_MS = 10_000;   // caly efekt: 10 s mocnych lagow
+    public static final long TOTAL_MS = 10_000; // po 10 s gracz jest wyrzucany
 
     private static final class Bomb {
         final String nick;
         final long start;
         boolean init, hang, frozen, announced;
         int stateTicks;
-        double fx, fy, fz;
+        double fx, fy, fz, baseY;
         float yaw, pitch, head, body;
 
         Bomb(String nick, long start) { this.nick = nick; this.start = start; }
@@ -94,7 +94,7 @@ public final class FakeBomb {
 
     private static void capture(Bomb b, PlayerEntity t, double ox, double oz) {
         b.fx = t.getX() + ox;
-        b.fy = t.getY();
+        b.fy = b.baseY;
         b.fz = t.getZ() + oz;
         b.yaw = t.getYaw();
         b.pitch = t.getPitch();
@@ -119,10 +119,7 @@ public final class FakeBomb {
                 x + (r.nextDouble() - 0.5) * 0.8, y + (r.nextDouble() - 0.5) * 1.2, z + (r.nextDouble() - 0.5) * 0.8,
                 (r.nextDouble() - 0.5) * 0.3, r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.3);
         }
-        for (int i = 0; i < 20; i++) {
-            mc.world.addParticle(ParticleTypes.FIREWORK, x, y, z,
-                (r.nextDouble() - 0.5) * 0.5, r.nextDouble() * 0.4, (r.nextDouble() - 0.5) * 0.5);
-        }
+    }
     }
 
     public static void tick(MinecraftClient mc) {
@@ -134,21 +131,9 @@ public final class FakeBomb {
             Bomb b = e.getValue();
             long el = now - b.start;
 
-            if (el >= TOTAL_MS) {
-                RUNNING.remove(e.getKey());
-                KICKED.add(e.getKey());
-                continue;
-            }
-
-            if (mc.inGameHud != null) {
-                mc.inGameHud.setOverlayMessage(
-                    Text.literal("Bomba na router • " + (int) Math.ceil((TOTAL_MS - el) / 1000.0) + "s")
-                        .formatted(Formatting.RED), false);
-            }
-
             PlayerEntity target = find(mc, e.getKey());
 
-            if (el >= LAG_MS) {
+            if (el >= TOTAL_MS) {
                 if (!b.announced) {
                     b.announced = true;
                     if (target != null && mc.world != null) boom(mc, target, r);
@@ -157,22 +142,17 @@ public final class FakeBomb {
                             Text.literal(b.nick + " left the game").formatted(Formatting.YELLOW));
                     }
                 }
+                RUNNING.remove(e.getKey());
+                KICKED.add(e.getKey());
                 continue;
             }
 
             if (target == null || mc.world == null) continue;
 
-            // iskry wokol gracza podczas lagow
-            for (int i = 0; i < 2; i++) {
-                mc.world.addParticle(ParticleTypes.ELECTRIC_SPARK,
-                    target.getX() + (r.nextDouble() - 0.5) * 1.2,
-                    target.getY() + r.nextDouble() * 1.9,
-                    target.getZ() + (r.nextDouble() - 0.5) * 1.2, 0, 0, 0);
-            }
-
             if (!b.init) {
                 b.init = true;
                 b.hang = !target.isOnGround();   // skakal -> wisi w powietrzu
+                b.baseY = target.getY();
                 capture(b, target, 0, 0);
                 b.frozen = true;
                 b.stateTicks = 0;
@@ -186,6 +166,8 @@ public final class FakeBomb {
             }
 
             // na ziemi: dlugie zamrozenia + szarpniecia do prawdziwej pozycji
+            // dopoki stoi na ziemi, zapamietuj wysokosc; gdy ziemia zniknie - lewituje na tej wysokosci
+            if (target.isOnGround()) b.baseY = target.getY();
             if (--b.stateTicks <= 0) {
                 if (b.frozen) {
                     b.frozen = false;
@@ -198,7 +180,13 @@ public final class FakeBomb {
                     capture(b, target, Math.cos(ang) * dist, Math.sin(ang) * dist);
                 }
             }
-            if (b.frozen) pin(b, target, 0, 0, 0);
+            if (b.frozen) {
+                pin(b, target, 0, 0, 0);
+            } else {
+                // szarpniecie na boki, ale wysokosc zostaje (nie spada, gdy rozkopiesz bloki)
+                target.setPosition(target.getX(), b.baseY, target.getZ());
+                target.setVelocity(0, 0, 0);
+            }
         }
     }
 }
